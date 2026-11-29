@@ -1,7 +1,7 @@
 name: kohera
 description: A Flutter Matrix client with multiple adaptive layouts.
 publish_to: "none"
-version: 1.22.0+36
+version: 1.23.0+37
 
 environment:
   sdk: ">=3.11.0 <4.0.0"
