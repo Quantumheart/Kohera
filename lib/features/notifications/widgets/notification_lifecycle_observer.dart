@@ -77,7 +77,11 @@ class _NotificationLifecycleObserverState
       revealWindow: widget.desktopTrayService?.revealWindow,
       requestAttention: widget.desktopTrayService?.requestAttention,
     );
-    await notificationService.init();
+    try {
+      await notificationService.init();
+    } catch (e) {
+      debugPrint('[Kohera] NotificationService init failed: $e');
+    }
 
     final pushService = PushService(
       pushRepository: widget.pushRepository,

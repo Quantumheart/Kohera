@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keep resources referenced only by string name from Dart
+     (flutter_local_notifications icon + channel sound). Without this,
+     isShrinkResources strips them in release builds and every
+     notification post fails with PlatformException(invalid_icon). -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/notification_icon,@raw/notification" />
