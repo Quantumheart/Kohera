@@ -121,18 +121,22 @@ class PushService {
 
     final gatewayUrl = _gatewayUrl;
 
-    await pushRepository.registerHttpPusher(
-      appId: _appId,
-      pushkey: endpoint,
-      appDisplayName: NotificationChannel.appName,
-      deviceDisplayName:
-          pushRepository.deviceName ?? NotificationChannel.defaultDeviceName,
-      lang: NotificationChannel.defaultLang,
-      gatewayUrl: Uri.parse(gatewayUrl),
-      profileTag: pushRepository.deviceId,
-      format: 'event_id_only',
-    );
-    debugPrint('[Kohera] Pusher registered with gateway $gatewayUrl');
+    try {
+      await pushRepository.registerHttpPusher(
+        appId: _appId,
+        pushkey: endpoint,
+        appDisplayName: NotificationChannel.appName,
+        deviceDisplayName:
+            pushRepository.deviceName ?? NotificationChannel.defaultDeviceName,
+        lang: NotificationChannel.defaultLang,
+        gatewayUrl: Uri.parse(gatewayUrl),
+        profileTag: pushRepository.deviceId,
+        format: 'event_id_only',
+      );
+      debugPrint('[Kohera] Pusher registered with gateway $gatewayUrl');
+    } catch (e) {
+      debugPrint('[Kohera] Failed to register pusher: $e');
+    }
   }
 
   Future<void> _unregisterPusher() async {
