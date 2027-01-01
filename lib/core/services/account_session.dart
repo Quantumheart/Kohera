@@ -9,6 +9,7 @@ import 'package:kohera/core/services/sync_service.dart';
 import 'package:kohera/core/state/key_backup_setup_state.dart';
 import 'package:kohera/core/state/selection_controller.dart';
 import 'package:kohera/core/state/uia_interaction_controller.dart';
+import 'package:kohera/data/repositories/invite_repository.dart';
 import 'package:kohera/data/repositories/key_backup_repository.dart';
 import 'package:kohera/data/repositories/message_repository.dart';
 import 'package:kohera/data/repositories/message_search_repository.dart';
@@ -53,6 +54,7 @@ class AccountSession {
   late final OutboxRepository outboxRepository;
   late final PushRuleRepository pushRuleRepository;
   late final StickerPackRepository stickerPackRepository;
+  late final InviteRepository inviteRepository;
   late final ServerAdminService serverAdmin;
 
   final String clientName;
@@ -149,6 +151,9 @@ class AccountSession {
     serverAdmin = ServerAdminService(
       matrixClientService: _matrixClientService,
     );
+    inviteRepository = InviteRepository(
+      clientService: _matrixClientService,
+    );
   }
 
   void dispose() {
@@ -166,6 +171,7 @@ class AccountSession {
     sync.dispose();
     stickerPackRepository.dispose();
     serverAdmin.dispose();
+    inviteRepository.dispose();
   }
 }
 
