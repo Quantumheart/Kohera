@@ -4,7 +4,9 @@ import 'package:kohera/core/services/account_session.dart';
 import 'package:kohera/core/services/client_manager.dart';
 import 'package:kohera/core/services/matrix_service.dart';
 import 'package:kohera/core/services/preferences_service.dart';
+import 'package:kohera/core/services/server_admin_service.dart';
 import 'package:kohera/data/repositories/call_repository.dart';
+import 'package:kohera/data/repositories/invite_repository.dart';
 import 'package:kohera/data/repositories/key_backup_repository.dart';
 import 'package:kohera/data/repositories/media_repository.dart';
 import 'package:kohera/data/repositories/sticker_pack_repository.dart';
@@ -115,6 +117,8 @@ void main() {
         ChangeNotifierProvider<ClientManager>.value(value: clientManager),
         ChangeNotifierProvider(create: (_) => PreferencesService()),
         ChangeNotifierProvider(create: (ctx) => StickerPackRepository(clientService: MatrixClientService(ctx.read<MatrixService>().matrixClientService.client))),
+        ChangeNotifierProvider<ServerAdminService>.value(value: matrixService.session.serverAdmin),
+        Provider<InviteRepository>.value(value: matrixService.session.inviteRepository),
         ChangeNotifierProvider<UserRepository>(
           create: (_) => UserRepository(clientService: matrixService.matrixClientService),
         ),
