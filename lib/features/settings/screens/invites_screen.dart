@@ -2,12 +2,14 @@ import 'package:flutter/services.dart';
 import 'package:kohera/core/extensions/context_extension.dart';
 import 'package:kohera/core/utils/confirm_dialog.dart';
 import 'package:kohera/data/models/kohera_registration_token.dart';
+import 'package:kohera/features/settings/services/invite_link.dart';
 import 'package:kohera/features/settings/services/invites_controller.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
-/// Lists the server's registration tokens for server admins, with copy and
-/// revoke actions. Invite generation lives in a follow-up.
+/// Lists the server's registration tokens for server admins, with generate,
+/// copy, and revoke actions.
 class InvitesScreen extends StatelessWidget {
   const InvitesScreen({super.key});
 
@@ -16,6 +18,11 @@ class InvitesScreen extends StatelessWidget {
     final controller = context.watch<InvitesController>();
     return Scaffold(
       appBar: AppBar(title: const Text('Invites')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _generate(context),
+        icon: const Icon(Icons.add),
+        label: const Text('Generate invite'),
+      ),
       body: switch (controller.state) {
         InvitesState.loading => const Center(
             child: CircularProgressIndicator(),
@@ -28,6 +35,93 @@ class InvitesScreen extends StatelessWidget {
             ? const _EmptyView()
             : _TokenList(tokens: controller.tokens),
       },
+    );
+  }
+
+  Future<void> _generate(BuildContext context) async {
+    final controller = context.read<InvitesController>();
+    final token = await controller.generate();
+    if (!context.mounted) return;
+    if (token == null) {
+      context.showSnack('Could not create invite');
+      return;
+    }
+    final server = controller.homeserverUrl;
+    if (server == null) {
+      context.showSnack('No homeserver configured');
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => _InviteResultSheet(
+        link: buildInviteLink(server: server, token: token.token),
+        token: token.token,
+      ),
+    );
+  }
+}
+
+/// Bottom sheet shown after invite generation: the deep link, the raw
+/// token, and share/copy actions. Shared text carries both so invitees
+/// without the app installed can still use the token.
+class _InviteResultSheet extends StatelessWidget {
+  const _InviteResultSheet({required this.link, required this.token});
+
+  final String link;
+  final String token;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Invite ready', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 12),
+            SelectableText(link, style: const TextStyle(fontFamily: 'monospace')),
+            const SizedBox(height: 12),
+            SelectableText(
+              'Token: $token',
+              style: const TextStyle(fontFamily: 'monospace'),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      await Clipboard.setData(ClipboardData(text: link));
+                      if (context.mounted) {
+                        context.showSnack('Link copied');
+                      }
+                    },
+                    icon: const Icon(Icons.copy),
+                    label: const Text('Copy link'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: () => SharePlus.instance.share(
+                      ShareParams(
+                        text: 'Join my Matrix server: $link\n\n'
+                            'If the link does not open, enter this token '
+                            'during signup: $token',
+                      ),
+                    ),
+                    icon: const Icon(Icons.share),
+                    label: const Text('Share'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

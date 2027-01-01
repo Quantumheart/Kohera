@@ -19,6 +19,9 @@ class InvitesController extends ChangeNotifier {
 
   final InviteRepository _inviteRepository;
 
+  /// Base URL of the connected homeserver, for building invite links.
+  String? get homeserverUrl => _inviteRepository.homeserverUrl;
+
   InvitesState _state = InvitesState.loading;
   InvitesState get state => _state;
 
@@ -30,10 +33,14 @@ class InvitesController extends ChangeNotifier {
 
   bool _isDisposed = false;
 
-  Future<void> refresh() async {
-    _state = InvitesState.loading;
-    _error = null;
-    _notify();
+  Future<void> refresh() => _load(showLoading: true);
+
+  Future<void> _load({required bool showLoading}) async {
+    if (showLoading) {
+      _state = InvitesState.loading;
+      _error = null;
+      _notify();
+    }
     try {
       final tokens = await _inviteRepository.listTokens();
       if (_isDisposed) return;
@@ -53,6 +60,22 @@ class InvitesController extends ChangeNotifier {
       _error = e.toString();
     }
     _notify();
+  }
+
+  /// Creates a token with the repository defaults (one use, 7-day expiry)
+  /// and refreshes the list. Returns the new token, or null on failure;
+  /// the existing list stays untouched on failure.
+  Future<KoheraRegistrationToken?> generate() async {
+    final KoheraRegistrationToken token;
+    try {
+      token = await _inviteRepository.createToken();
+    } catch (e) {
+      debugPrint('[Kohera] Invite generation failed: $e');
+      return null;
+    }
+    if (_isDisposed) return null;
+    await _load(showLoading: false);
+    return _isDisposed ? null : token;
   }
 
   /// Revokes [token] and refreshes the list on success.
