@@ -9,12 +9,12 @@ import 'package:matrix/matrix.dart';
 /// Detects whether the signed-in account is a Synapse server admin.
 ///
 /// Matrix has no client-server endpoint for admin status, so detection
-/// probes the Synapse admin API: a 200 from
+/// probes the Synapse admin API directly: a 200 from
 /// `GET /_synapse/admin/v2/users/<userId>` with `admin: true` means admin,
-/// a 403 means not. The probe only runs when the server software reports
-/// Synapse in `GET /_matrix/client/versions`, and never for sessions
-/// without an access token (guests, logged-out). The result is cached for
-/// the session lifetime and re-probed on login or restore.
+/// a 403 means not, and a 404 or other status means the server exposes no
+/// Synapse admin API. The probe never runs for sessions without an access
+/// token (guests, logged-out). The result is cached for the session
+/// lifetime and re-probed on login or restore.
 class ServerAdminService extends ChangeNotifier {
   ServerAdminService({
     required MatrixClientService matrixClientService,
@@ -80,28 +80,11 @@ class ServerAdminService extends ChangeNotifier {
     }
 
     try {
-      if (!await _isSynapse(homeserver)) {
-        _setAdmin(false);
-        return;
-      }
       _setAdmin(await _probeSynapseAdmin(homeserver, userId, token));
     } catch (e) {
       debugPrint('[Kohera] Server admin probe failed: $e');
       _setAdmin(false);
     }
-  }
-
-  Future<bool> _isSynapse(Uri homeserver) async {
-    final response = await _http.get(
-      homeserver.replace(path: '/_matrix/client/versions'),
-    );
-    if (response.statusCode != 200) return false;
-    final json = jsonDecode(response.body);
-    if (json is! Map) return false;
-    final server = json['server'];
-    if (server is! Map) return false;
-    final name = server['name'];
-    return name is String && name.toLowerCase().contains('synapse');
   }
 
   Future<bool> _probeSynapseAdmin(

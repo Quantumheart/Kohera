@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart' as http_testing;
@@ -22,9 +20,6 @@ void main() {
   late CachedStreamController<LoginState> loginState;
 
   http_testing.MockClient httpMock({
-    int versionsStatus = 200,
-    String versionsBody =
-        '{"versions":["v1.11"],"server":{"name":"Synapse","version":"1.120.0"}}',
     int adminStatus = 200,
     String adminBody = '{"admin":true}',
     List<http.Request>? requests,
@@ -33,9 +28,6 @@ void main() {
     return http_testing.MockClient((request) async {
       requests?.add(request);
       if (throwOnRequest) throw Exception('network down');
-      if (request.url.path.endsWith('/_matrix/client/versions')) {
-        return http.Response(versionsBody, versionsStatus);
-      }
       if (request.url.path.contains('/_synapse/admin/v2/users/')) {
         return http.Response(adminBody, adminStatus);
       }
@@ -87,22 +79,17 @@ void main() {
     expect(service.isServerAdmin, isFalse);
   });
 
-  test('non-synapse server skips the admin probe', () async {
+  test('404 from admin endpoint means no admin API', () async {
     final requests = <http.Request>[];
     final service = buildService(
-      httpMock(
-        requests: requests,
-        versionsBody:
-            '{"versions":["v1.11"],"server":{"name":"conduwuit","version":"0.7"}}',
-      ),
+      httpMock(requests: requests, adminStatus: 404),
     );
     addTearDown(service.dispose);
 
     await service.probe();
 
     expect(service.isServerAdmin, isFalse);
-    expect(requests, hasLength(1));
-    expect(requests.single.url.path, endsWith('/_matrix/client/versions'));
+    expect(requests.single.url.path, contains('/_synapse/admin/v2/users/'));
   });
 
   test('session without access token never sends requests', () async {
@@ -136,7 +123,7 @@ void main() {
     await service.probe();
     await service.probe();
 
-    expect(requests, hasLength(2));
+    expect(requests, hasLength(1));
   });
 
   test('sends bearer token to the admin endpoint', () async {
@@ -175,7 +162,7 @@ void main() {
     loginState.add(LoginState.loggedIn);
     await pumpEventQueue();
     expect(service.isServerAdmin, isTrue);
-    expect(requests, hasLength(2));
+    expect(requests, hasLength(1));
 
     loginState.add(LoginState.loggedOut);
     await pumpEventQueue();
@@ -185,22 +172,11 @@ void main() {
     loginState.add(LoginState.loggedIn);
     await pumpEventQueue();
     expect(service.isServerAdmin, isTrue);
-    expect(requests, hasLength(4));
+    expect(requests, hasLength(2));
   });
 
-  test('malformed versions response means not synapse', () async {
-    final service = buildService(httpMock(versionsBody: 'not json'));
-    addTearDown(service.dispose);
-
-    await service.probe();
-
-    expect(service.isServerAdmin, isFalse);
-  });
-
-  test('versions response without server key means not synapse', () async {
-    final service = buildService(
-      httpMock(versionsBody: jsonEncode({'versions': <String>[]})),
-    );
+  test('malformed admin response means not admin', () async {
+    final service = buildService(httpMock(adminBody: 'not json'));
     addTearDown(service.dispose);
 
     await service.probe();
