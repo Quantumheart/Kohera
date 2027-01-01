@@ -47,6 +47,7 @@ abstract class RouteSegments {
   static const settingsAppearance = 'appearance';
   static const settingsNotifications = 'notifications';
   static const settingsDevices = 'devices';
+  static const settingsInvites = 'invites';
   static const settingsVoiceVideo = 'voice-video';
   static const settingsRecoveryKey = 'recovery-key';
   static const settingsStickerPacks = 'sticker-packs';
@@ -69,6 +70,7 @@ abstract class Routes {
   static const settingsAppearance = 'settings-appearance';
   static const settingsNotifications = 'settings-notifications';
   static const settingsDevices = 'settings-devices';
+  static const settingsInvites = 'settings-invites';
   static const settingsVoiceVideo = 'settings-voice-video';
   static const settingsRecoveryKey = 'settings-recovery-key';
   static const settingsStickerPacks = 'settings-sticker-packs';

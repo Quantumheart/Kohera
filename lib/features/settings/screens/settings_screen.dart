@@ -14,6 +14,7 @@ import 'package:kohera/data/repositories/user_repository.dart';
 import 'package:kohera/features/calling/services/call_service.dart';
 import 'package:kohera/features/settings/widgets/account_switcher.dart';
 import 'package:kohera/features/settings/widgets/deactivate_account_dialog.dart';
+import 'package:kohera/features/settings/widgets/invites_settings_tile.dart';
 import 'package:kohera/features/settings/widgets/profile_avatar_card.dart';
 import 'package:kohera/shared/widgets/kohera_mark.dart';
 import 'package:kohera/shared/widgets/section_header.dart';
@@ -230,6 +231,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   subtitle: 'Manage your devices',
                   onTap: () => context.pushOrGo(Routes.settingsDevices),
                 ),
+                const InvitesSettingsTile(),
                 const Divider(height: 1, indent: 56),
                 _SettingsTile(
                   icon: Icons.do_not_disturb_alt_outlined,

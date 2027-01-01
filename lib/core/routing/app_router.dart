@@ -6,6 +6,7 @@ import 'package:kohera/core/services/app_config.dart';
 import 'package:kohera/core/services/client_manager.dart';
 import 'package:kohera/core/services/matrix_service.dart';
 import 'package:kohera/core/services/preferences_service.dart';
+import 'package:kohera/data/repositories/invite_repository.dart';
 import 'package:kohera/features/auth/screens/homeserver_screen.dart';
 import 'package:kohera/features/auth/screens/login_screen.dart';
 import 'package:kohera/features/auth/screens/registration_screen.dart';
@@ -24,10 +25,12 @@ import 'package:kohera/features/settings/screens/appearance_screen.dart';
 import 'package:kohera/features/settings/screens/devices_screen.dart';
 import 'package:kohera/features/settings/screens/emoji_gg_browse_screen.dart';
 import 'package:kohera/features/settings/screens/ignored_users_screen.dart';
+import 'package:kohera/features/settings/screens/invites_screen.dart';
 import 'package:kohera/features/settings/screens/notification_settings_screen.dart';
 import 'package:kohera/features/settings/screens/settings_screen.dart';
 import 'package:kohera/features/settings/screens/sticker_packs_screen.dart';
 import 'package:kohera/features/settings/screens/voice_video_settings_screen.dart';
+import 'package:kohera/features/settings/services/invites_controller.dart';
 import 'package:kohera/features/spaces/widgets/space_details_panel.dart';
 import 'package:kohera/features/whats_new/screens/whats_new_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -282,6 +285,16 @@ GoRouter buildRouter(
                     path: RouteSegments.settingsDevices,
                     name: Routes.settingsDevices,
                     builder: (context, state) => const DevicesScreen(),
+                  ),
+                  GoRoute(
+                    path: RouteSegments.settingsInvites,
+                    name: Routes.settingsInvites,
+                    builder: (context, state) => ChangeNotifierProvider(
+                      create: (ctx) => InvitesController(
+                        inviteRepository: ctx.read<InviteRepository>(),
+                      ),
+                      child: const InvitesScreen(),
+                    ),
                   ),
                   GoRoute(
                     path: RouteSegments.settingsVoiceVideo,

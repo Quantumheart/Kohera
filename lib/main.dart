@@ -15,6 +15,7 @@ import 'package:kohera/core/services/draft_store.dart';
 import 'package:kohera/core/services/github_releases_service.dart';
 import 'package:kohera/core/services/matrix_service.dart';
 import 'package:kohera/core/services/preferences_service.dart';
+import 'package:kohera/core/services/server_admin_service.dart';
 import 'package:kohera/core/services/web_shell_sync.dart';
 import 'package:kohera/core/state/key_backup_setup_state.dart';
 import 'package:kohera/core/state/selection_controller.dart';
@@ -24,6 +25,7 @@ import 'package:kohera/core/utils/platform_info.dart';
 import 'package:kohera/core/utils/vodozemac_init.dart';
 import 'package:kohera/data/repositories/auth_repository.dart';
 import 'package:kohera/data/repositories/call_repository.dart';
+import 'package:kohera/data/repositories/invite_repository.dart';
 import 'package:kohera/data/repositories/key_backup_repository.dart';
 import 'package:kohera/data/repositories/media_repository.dart';
 import 'package:kohera/data/repositories/message_repository.dart';
@@ -374,6 +376,12 @@ class _KoheraAppState extends State<KoheraApp> {
                   ),
                   ChangeNotifierProvider<StickerPackRepository>.value(
                     value: matrix.session.stickerPackRepository,
+                  ),
+                  ChangeNotifierProvider<ServerAdminService>.value(
+                    value: matrix.session.serverAdmin,
+                  ),
+                  Provider<InviteRepository>.value(
+                    value: matrix.session.inviteRepository,
                   ),
                   ChangeNotifierProvider<DraftStore>(
                     create: (_) => DraftStore(clientName: matrix.clientName),
