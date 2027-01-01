@@ -63,6 +63,7 @@ class _NarrowLayoutState extends State<NarrowLayout> {
         name == Routes.settingsRecoveryKey ||
         name == Routes.settingsStickerPacks ||
         name == Routes.settingsIgnoredUsers ||
+        name == Routes.settingsInvites ||
         name == Routes.settingsEmojiGgBrowse ||
         name == Routes.spaceDetails ||
         name == Routes.whatsNew;

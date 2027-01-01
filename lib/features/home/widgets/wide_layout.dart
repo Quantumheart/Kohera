@@ -136,6 +136,7 @@ class _WideLayoutState extends State<WideLayout> {
         name == Routes.settingsRecoveryKey ||
         name == Routes.settingsStickerPacks ||
         name == Routes.settingsIgnoredUsers ||
+        name == Routes.settingsInvites ||
         name == Routes.settingsEmojiGgBrowse ||
         name == Routes.spaces ||
         name == Routes.spaceDetails ||
