@@ -113,6 +113,52 @@ void main() {
     expect(controller.error, isNull);
   });
 
+  test('generate creates a token and refreshes the list', () async {
+    var tokens = [tokenA];
+    when(repo.listTokens(valid: anyNamed('valid')))
+        .thenAnswer((_) async => tokens);
+    when(repo.createToken()).thenAnswer((_) async {
+      tokens = [tokenA, tokenB];
+      return tokenB;
+    });
+
+    final controller = await settledController();
+    addTearDown(controller.dispose);
+
+    final created = await controller.generate();
+
+    verify(repo.createToken());
+    expect(created, tokenB);
+    expect(controller.state, InvitesState.ready);
+    expect(controller.tokens, [tokenA, tokenB]);
+  });
+
+  test('generate failure returns null and keeps the list', () async {
+    when(repo.listTokens(valid: anyNamed('valid')))
+        .thenAnswer((_) async => [tokenA]);
+    when(repo.createToken()).thenThrow(const InviteNetworkException());
+
+    final controller = await settledController();
+    addTearDown(controller.dispose);
+
+    final created = await controller.generate();
+
+    expect(created, isNull);
+    expect(controller.state, InvitesState.ready);
+    expect(controller.tokens, [tokenA]);
+  });
+
+  test('generate passes through the repository homeserver', () async {
+    when(repo.listTokens(valid: anyNamed('valid')))
+        .thenAnswer((_) async => []);
+    when(repo.homeserverUrl).thenReturn('https://matrix.example.org');
+
+    final controller = await settledController();
+    addTearDown(controller.dispose);
+
+    expect(controller.homeserverUrl, 'https://matrix.example.org');
+  });
+
   test('revoke network failure surfaces an error and keeps tokens', () async {
     when(repo.listTokens(valid: anyNamed('valid')))
         .thenAnswer((_) async => [tokenA]);

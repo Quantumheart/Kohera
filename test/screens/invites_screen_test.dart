@@ -124,6 +124,127 @@ void main() {
     expect(find.text('tok123'), findsOneWidget);
   });
 
+  testWidgets('generate shows the result sheet with link and token',
+      (tester) async {
+    when(repo.listTokens(valid: anyNamed('valid')))
+        .thenAnswer((_) async => [token]);
+    when(repo.homeserverUrl).thenReturn('https://matrix.example.org');
+    when(repo.createToken()).thenAnswer((_) async =>
+        const KoheraRegistrationToken(
+          token: 'newtok',
+          usesAllowed: 1,
+          pending: 0,
+          completed: 0,
+        ));
+    await pumpScreen(tester);
+
+    await tester.tap(find.text('Generate invite'));
+    await tester.pumpAndSettle();
+
+    verify(repo.createToken());
+    expect(
+      find.textContaining(
+        'io.github.quantumheart.kohera://invite'
+        '?server=https%3A%2F%2Fmatrix.example.org&token=newtok',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Token: newtok'), findsOneWidget);
+    expect(find.text('Copy link'), findsOneWidget);
+    expect(find.text('Share'), findsOneWidget);
+  });
+
+  testWidgets('generate failure shows a snackbar and no sheet',
+      (tester) async {
+    when(repo.listTokens(valid: anyNamed('valid')))
+        .thenAnswer((_) async => [token]);
+    when(repo.createToken()).thenThrow(const InviteNetworkException());
+    await pumpScreen(tester);
+
+    await tester.tap(find.text('Generate invite'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not create invite'), findsOneWidget);
+    expect(find.text('Invite ready'), findsNothing);
+    expect(find.text('tok123'), findsOneWidget);
+  });
+
+  testWidgets('copy link copies the invite link', (tester) async {
+    when(repo.listTokens(valid: anyNamed('valid')))
+        .thenAnswer((_) async => [token]);
+    when(repo.homeserverUrl).thenReturn('https://matrix.example.org');
+    when(repo.createToken()).thenAnswer((_) async =>
+        const KoheraRegistrationToken(
+          token: 'newtok',
+          usesAllowed: 1,
+          pending: 0,
+          completed: 0,
+        ));
+    String? clipboard;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          clipboard = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    await pumpScreen(tester);
+
+    await tester.tap(find.text('Generate invite'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copy link'));
+    await tester.pumpAndSettle();
+
+    expect(
+      clipboard,
+      'io.github.quantumheart.kohera://invite'
+      '?server=https%3A%2F%2Fmatrix.example.org&token=newtok',
+    );
+    expect(find.text('Link copied'), findsOneWidget);
+  });
+
+  testWidgets('share sends both the link and the raw token', (tester) async {
+    when(repo.listTokens(valid: anyNamed('valid')))
+        .thenAnswer((_) async => [token]);
+    when(repo.homeserverUrl).thenReturn('https://matrix.example.org');
+    when(repo.createToken()).thenAnswer((_) async =>
+        const KoheraRegistrationToken(
+          token: 'newtok',
+          usesAllowed: 1,
+          pending: 0,
+          completed: 0,
+        ));
+    String? sharedText;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('dev.fluttercommunity.plus/share'),
+      (call) async {
+        if (call.method == 'share') {
+          sharedText = (call.arguments as Map)['text'] as String?;
+          return 'dev.fluttercommunity.plus/share/success';
+        }
+        return null;
+      },
+    );
+    await pumpScreen(tester);
+
+    await tester.tap(find.text('Generate invite'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Share'));
+    await tester.pumpAndSettle();
+
+    expect(sharedText, isNotNull);
+    expect(
+      sharedText,
+      contains(
+        'io.github.quantumheart.kohera://invite'
+        '?server=https%3A%2F%2Fmatrix.example.org&token=newtok',
+      ),
+    );
+    expect(sharedText, contains('newtok'));
+  });
+
   testWidgets('tapping a token copies it', (tester) async {
     when(repo.listTokens(valid: anyNamed('valid')))
         .thenAnswer((_) async => [token]);

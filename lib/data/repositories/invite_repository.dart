@@ -23,6 +23,9 @@ class InviteRepository {
   final MatrixClientService _clientService;
   final http.Client _http;
 
+  /// Base URL of the connected homeserver, for building invite links.
+  String? get homeserverUrl => _clientService.client.homeserver?.toString();
+
   static const _basePath = '/_synapse/admin/v1/registration_tokens';
 
   Uri _url(String path, [Map<String, String>? query]) {
