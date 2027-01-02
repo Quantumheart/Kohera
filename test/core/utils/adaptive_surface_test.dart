@@ -70,6 +70,35 @@ void main() {
     expect(find.text('Surface content'), findsNothing);
   });
 
+  testWidgets('wide side sheet closes via the X button', (tester) async {
+    final context = await pumpHost(tester, const Size(1280, 800));
+
+    final future = showAdaptiveSurface<String>(
+      context: context,
+      builder: (_) => const Text('Surface content'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.close), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+
+    expect(await future, isNull);
+    expect(find.text('Surface content'), findsNothing);
+  });
+
+  testWidgets('narrow bottom sheet has no X button', (tester) async {
+    final context = await pumpHost(tester, const Size(400, 800));
+
+    unawaited(showAdaptiveSurface<void>(
+      context: context,
+      builder: (_) => const Text('Surface content'),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.close), findsNothing);
+  });
+
   testWidgets('the surface returns the popped value', (tester) async {
     final context = await pumpHost(tester, const Size(400, 800));
 
