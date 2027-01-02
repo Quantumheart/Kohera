@@ -245,6 +245,55 @@ void main() {
     expect(sharedText, contains('newtok'));
   });
 
+  testWidgets('narrow screens show the result in a bottom sheet',
+      (tester) async {
+    when(repo.listTokens(valid: anyNamed('valid')))
+        .thenAnswer((_) async => [token]);
+    when(repo.homeserverUrl).thenReturn('https://matrix.example.org');
+    when(repo.createToken()).thenAnswer((_) async =>
+        const KoheraRegistrationToken(
+          token: 'newtok',
+          usesAllowed: 1,
+          pending: 0,
+          completed: 0,
+        ));
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpScreen(tester);
+
+    await tester.tap(find.text('Generate invite'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.textContaining('Token: newtok'), findsOneWidget);
+  });
+
+  testWidgets('wide screens show the result in a dialog', (tester) async {
+    when(repo.listTokens(valid: anyNamed('valid')))
+        .thenAnswer((_) async => [token]);
+    when(repo.homeserverUrl).thenReturn('https://matrix.example.org');
+    when(repo.createToken()).thenAnswer((_) async =>
+        const KoheraRegistrationToken(
+          token: 'newtok',
+          usesAllowed: 1,
+          pending: 0,
+          completed: 0,
+        ));
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpScreen(tester);
+
+    await tester.tap(find.text('Generate invite'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.textContaining('Token: newtok'), findsOneWidget);
+  });
+
   testWidgets('tapping a token copies it', (tester) async {
     when(repo.listTokens(valid: anyNamed('valid')))
         .thenAnswer((_) async => [token]);

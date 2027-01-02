@@ -55,7 +55,7 @@ class MockInviteRepository extends _i1.Mock implements _i3.InviteRepository {
   @override
   _i4.Future<_i2.KoheraRegistrationToken> createToken({
     int? usesAllowed = 1,
-    Duration? expiresIn = const Duration(days: 7),
+    Duration? expiresIn = const Duration(hours: 24),
   }) =>
       (super.noSuchMethod(
             Invocation.method(#createToken, [], {

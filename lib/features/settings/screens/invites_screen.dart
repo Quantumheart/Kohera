@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:kohera/core/extensions/context_extension.dart';
 import 'package:kohera/core/utils/confirm_dialog.dart';
 import 'package:kohera/data/models/kohera_registration_token.dart';
+import 'package:kohera/features/home/screens/home_shell.dart';
 import 'package:kohera/features/settings/services/invite_link.dart';
 import 'package:kohera/features/settings/services/invites_controller.dart';
 import 'package:material_ui/material_ui.dart';
@@ -51,22 +52,35 @@ class InvitesScreen extends StatelessWidget {
       context.showSnack('No homeserver configured');
       return;
     }
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (_) => _InviteResultSheet(
-        link: buildInviteLink(server: server, token: token.token),
-        token: token.token,
-      ),
-    );
+    final link = buildInviteLink(server: server, token: token.token);
+    final isNarrow =
+        MediaQuery.sizeOf(context).width < HomeShell.wideBreakpoint;
+    if (isNarrow) {
+      await showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (_) => _InviteResult(link: link, token: token.token),
+      );
+    } else {
+      await showDialog<void>(
+        context: context,
+        builder: (_) => Dialog(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: _InviteResult(link: link, token: token.token),
+          ),
+        ),
+      );
+    }
   }
 }
 
-/// Bottom sheet shown after invite generation: the deep link, the raw
-/// token, and share/copy actions. Shared text carries both so invitees
-/// without the app installed can still use the token.
-class _InviteResultSheet extends StatelessWidget {
-  const _InviteResultSheet({required this.link, required this.token});
+/// Invite generation result: the deep link, the raw token, and share/copy
+/// actions. Shown as a bottom sheet on narrow screens and a dialog on wide
+/// screens. Shared text carries both so invitees without the app installed
+/// can still use the token.
+class _InviteResult extends StatelessWidget {
+  const _InviteResult({required this.link, required this.token});
 
   final String link;
   final String token;
@@ -75,7 +89,7 @@ class _InviteResultSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
