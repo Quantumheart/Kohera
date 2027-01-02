@@ -280,7 +280,8 @@ void main() {
     expect(find.textContaining('Token: newtok'), findsOneWidget);
   });
 
-  testWidgets('wide screens show the result in a dialog', (tester) async {
+  testWidgets('wide screens show the result in a side sheet',
+      (tester) async {
     when(repo.listTokens(valid: anyNamed('valid')))
         .thenAnswer((_) async => [token]);
     when(repo.homeserverUrl).thenReturn('https://matrix.example.org');
@@ -301,7 +302,7 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.byType(Dialog), findsNothing);
     expect(find.byType(BottomSheet), findsNothing);
     expect(find.textContaining('Token: newtok'), findsOneWidget);
   });

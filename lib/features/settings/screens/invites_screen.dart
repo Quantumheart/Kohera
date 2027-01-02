@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:kohera/core/extensions/context_extension.dart';
+import 'package:kohera/core/utils/adaptive_surface.dart';
 import 'package:kohera/core/utils/confirm_dialog.dart';
 import 'package:kohera/data/models/kohera_registration_token.dart';
-import 'package:kohera/features/home/screens/home_shell.dart';
 import 'package:kohera/features/settings/services/invite_link.dart';
 import 'package:kohera/features/settings/services/invite_token_generator.dart';
 import 'package:kohera/features/settings/services/invites_controller.dart';
@@ -42,29 +42,10 @@ class InvitesScreen extends StatelessWidget {
 
   Future<void> _openGenerateForm(BuildContext context) async {
     final controller = context.read<InvitesController>();
-    final isNarrow =
-        MediaQuery.sizeOf(context).width < HomeShell.wideBreakpoint;
-    final spec = isNarrow
-        ? await showModalBottomSheet<_InviteSpec>(
-            context: context,
-            isScrollControlled: true,
-            showDragHandle: true,
-            builder: (_) => Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.viewInsetsOf(context).bottom,
-              ),
-              child: const _InviteForm(),
-            ),
-          )
-        : await showDialog<_InviteSpec>(
-            context: context,
-            builder: (_) => Dialog(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
-                child: const _InviteForm(),
-              ),
-            ),
-          );
+    final spec = await showAdaptiveSurface<_InviteSpec>(
+      context: context,
+      builder: (_) => const _InviteForm(),
+    );
     if (spec == null || !context.mounted) return;
     final token = await controller.generate(
       token: spec.token,
@@ -83,23 +64,10 @@ class InvitesScreen extends StatelessWidget {
       return;
     }
     final link = buildInviteLink(server: server, token: token.token);
-    if (isNarrow) {
-      await showModalBottomSheet<void>(
-        context: context,
-        showDragHandle: true,
-        builder: (_) => _InviteResult(link: link, token: token.token),
-      );
-    } else {
-      await showDialog<void>(
-        context: context,
-        builder: (_) => Dialog(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: _InviteResult(link: link, token: token.token),
-          ),
-        ),
-      );
-    }
+    await showAdaptiveSurface<void>(
+      context: context,
+      builder: (_) => _InviteResult(link: link, token: token.token),
+    );
   }
 }
 
@@ -121,8 +89,8 @@ class _InviteSpec {
 }
 
 /// Token creation form: token (prefilled with a random string), length,
-/// uses allowed, and expiry time. Shown as a bottom sheet on narrow
-/// screens and a dialog on wide screens. Pops with a [_InviteSpec].
+/// uses allowed, and expiry time. Presented via [showAdaptiveSurface].
+/// Pops with a [_InviteSpec].
 class _InviteForm extends StatefulWidget {
   const _InviteForm();
 
@@ -288,9 +256,8 @@ class _InviteFormState extends State<_InviteForm> {
 }
 
 /// Invite creation result: the deep link, the raw token, and share/copy
-/// actions. Shown as a bottom sheet on narrow screens and a dialog on wide
-/// screens. Shared text carries both so invitees without the app installed
-/// can still use the token.
+/// actions. Presented via [showAdaptiveSurface]. Shared text carries both
+/// so invitees without the app installed can still use the token.
 class _InviteResult extends StatelessWidget {
   const _InviteResult({required this.link, required this.token});
 
