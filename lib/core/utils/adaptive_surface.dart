@@ -40,7 +40,20 @@ Future<T?> showAdaptiveSurface<T>({
         height: double.infinity,
         child: Material(
           color: Theme.of(ctx).colorScheme.surface,
-          child: builder(ctx),
+          child: Column(
+            children: [
+              Align(
+                alignment: AlignmentDirectional.topEnd,
+                child: IconButton(
+                  icon: const Icon(Icons.close),
+                  tooltip:
+                      MaterialLocalizations.of(ctx).closeButtonTooltip,
+                  onPressed: () => Navigator.of(ctx).pop(),
+                ),
+              ),
+              Expanded(child: builder(ctx)),
+            ],
+          ),
         ),
       ),
     ),
