@@ -34,7 +34,9 @@ class RegistrationController extends ChangeNotifier {
     required this.authRepository,
     required this.clientManager,
     required String homeserver,
-  }) : _homeserver = homeserver;
+    String? inviteToken,
+  })  : _homeserver = homeserver,
+        _inviteToken = inviteToken;
 
   final MatrixService matrixService;
   final AuthRepository authRepository;
@@ -42,6 +44,10 @@ class RegistrationController extends ChangeNotifier {
 
   String _homeserver;
   String get homeserver => _homeserver;
+
+  /// Token carried by an invite deep link, pre-validated after each
+  /// successful server check. Unverified until proven otherwise.
+  final String? _inviteToken;
 
   // ── State fields ──────────────────────────────────────────────
 
@@ -153,12 +159,42 @@ class RegistrationController extends ChangeNotifier {
         _state = RegistrationState.formReady;
       }
       _notify();
+      if (_state == RegistrationState.formReady &&
+          _inviteToken != null &&
+          requiresToken) {
+        unawaited(_validateInviteToken());
+      }
     } catch (e) {
       if (_isDisposed || generation != _checkGeneration) return;
       _state = RegistrationState.error;
       _error = e.toString();
       _notify();
     }
+  }
+
+  /// Pre-validates the invite token. An invalid token surfaces an inline
+  /// error while leaving the field editable; an unsupported endpoint or a
+  /// network failure skips pre-validation silently.
+  Future<void> _validateInviteToken() async {
+    final token = _inviteToken;
+    if (token == null) return;
+    try {
+      final valid = await authRepository.validateRegistrationToken(token);
+      if (_isDisposed) return;
+      if (valid == false) {
+        _tokenError = 'This invite has expired or was already used';
+        _notify();
+      }
+    } catch (e) {
+      debugPrint('[Kohera] Invite token pre-validation failed: $e');
+    }
+  }
+
+  /// Clears the inline token error (e.g. when the user edits the field).
+  void clearTokenError() {
+    if (_tokenError == null) return;
+    _tokenError = null;
+    _notify();
   }
 
   // ── Form submission ─────────────────────────────────────────────

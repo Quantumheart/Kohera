@@ -101,7 +101,10 @@ void main() {
         .thenThrow(Exception('Connection refused'));
   }
 
-  Widget buildTestWidget({String homeserver = 'matrix.org'}) {
+  Widget buildTestWidget({
+    String homeserver = 'matrix.org',
+    String? token,
+  }) {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider<MatrixService>.value(value: matrixService),
@@ -115,8 +118,25 @@ void main() {
       ],
       child: MaterialApp(
         theme: ThemeData(splashFactory: InkRipple.splashFactory),
-        home: RegistrationScreen(initialHomeserver: homeserver),
+        home: RegistrationScreen(
+          initialHomeserver: homeserver,
+          initialToken: token,
+        ),
       ),
+    );
+  }
+
+  void stubTokenValidity(String token, bool valid) {
+    when(mockClient.registrationTokenValidity(token))
+        .thenAnswer((_) async => valid);
+  }
+
+  void stubTokenValidityUnsupported(String token) {
+    when(mockClient.registrationTokenValidity(token)).thenThrow(
+      MatrixException.fromJson({
+        'errcode': 'M_UNRECOGNIZED',
+        'error': 'Unrecognized request',
+      }),
     );
   }
 
@@ -400,6 +420,94 @@ void main() {
 
       expect(find.text('This server does not support registration'),
           findsOneWidget,);
+    });
+
+    // ── invite prefill ───────────────────────────────────────
+
+    testWidgets('invite link prefills the token and shows the guard banner',
+        (tester) async {
+      stubServerSupportsRegistration(
+        registrationStages: const ['m.login.registration_token'],
+      );
+      stubTokenValidity('goodtok', true);
+      await tester.pumpWidget(
+        buildTestWidget(homeserver: 'matrix.example.org', token: 'goodtok'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining(
+          'You are creating an account on matrix.example.org',
+        ),
+        findsOneWidget,
+      );
+      final tokenField = tester.widget<TextField>(
+        find.widgetWithText(TextField, 'Registration token'),
+      );
+      expect(tokenField.controller!.text, 'goodtok');
+    });
+
+    testWidgets('invite link never auto-submits', (tester) async {
+      stubServerSupportsRegistration(
+        registrationStages: const ['m.login.registration_token'],
+      );
+      stubTokenValidity('goodtok', true);
+      await tester.pumpWidget(
+        buildTestWidget(homeserver: 'matrix.example.org', token: 'goodtok'),
+      );
+      await tester.pumpAndSettle();
+
+      verify(mockClient.request(
+        RequestType.POST,
+        '/client/v3/register',
+        data: anyNamed('data'),
+      )).called(1);
+      expect(find.text('Create Account'), findsOneWidget);
+    });
+
+    testWidgets('invalid invite token shows an error and stays editable',
+        (tester) async {
+      stubServerSupportsRegistration(
+        registrationStages: const ['m.login.registration_token'],
+      );
+      stubTokenValidity('usedtok', false);
+      await tester.pumpWidget(
+        buildTestWidget(homeserver: 'matrix.example.org', token: 'usedtok'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('This invite has expired or was already used'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Registration token'),
+        'manualtok',
+      );
+      await tester.pump();
+      expect(
+        find.text('This invite has expired or was already used'),
+        findsNothing,
+      );
+    });
+
+    testWidgets('unsupported validity endpoint degrades silently',
+        (tester) async {
+      stubServerSupportsRegistration(
+        registrationStages: const ['m.login.registration_token'],
+      );
+      stubTokenValidityUnsupported('goodtok');
+      await tester.pumpWidget(
+        buildTestWidget(homeserver: 'matrix.example.org', token: 'goodtok'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('This invite has expired or was already used'),
+        findsNothing,
+      );
+      expect(find.text('Create Account'), findsOneWidget);
     });
   });
 }

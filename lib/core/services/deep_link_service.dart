@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kohera/core/routing/registration_prefill.dart';
 import 'package:kohera/core/routing/route_names.dart';
 import 'package:kohera/core/services/client_manager.dart';
 import 'package:kohera/core/services/matrix_service.dart';
@@ -103,6 +104,10 @@ class DeepLinkService {
 
   /// Resolve and navigate to [intent], or queue it if the user isn't ready.
   Future<void> _applyIntent(DeepLinkIntent intent) async {
+    if (intent.inviteServer != null) {
+      await _applyInvite(intent);
+      return;
+    }
     if (!_isReady) {
       // Queue; the router redirect would otherwise drop the target. Only the
       // latest intent is kept.
@@ -111,6 +116,22 @@ class DeepLinkService {
     }
     final target = await _resolveIntent(intent);
     if (target != null) _router().go(target.path, extra: target.eventId);
+  }
+
+  /// Invite links are valid in both auth states, so they bypass the
+  /// readiness queue: logged out routes to `/register`, logged in starts
+  /// the add-account flow so the active session is left untouched.
+  Future<void> _applyInvite(DeepLinkIntent intent) async {
+    final prefill = RegistrationPrefill(
+      homeserver: intent.inviteServer!,
+      token: intent.inviteToken,
+    );
+    if (_matrix.isLoggedIn) {
+      await _clientManager.createLoginService();
+      _router().go(RoutePaths.addAccountRegister, extra: prefill);
+    } else {
+      _router().go(RoutePaths.register, extra: prefill);
+    }
   }
 
   /// Replayed when auth/backup state changes (login, E2EE setup done).
@@ -210,6 +231,8 @@ class DeepLinkIntent {
     this.action,
     this.via = const [],
     this.eventId,
+    this.inviteServer,
+    this.inviteToken,
   });
 
   /// Matrix identifier with its sigil (`@user`, `#alias`, `!id`).
@@ -224,10 +247,18 @@ class DeepLinkIntent {
   /// Event ID for event links (`…/e/<event>` or matrix.to `…/<event>`).
   final String? eventId;
 
+  /// Homeserver from an invite link (`io.github.quantumheart.kohera://invite`),
+  /// or `null` for room/user intents.
+  final String? inviteServer;
+
+  /// Registration token from an invite link.
+  final String? inviteToken;
+
   @override
   String toString() =>
       'DeepLinkIntent(identifier: $identifier, action: $action, '
-      'via: $via, eventId: $eventId)';
+      'via: $via, eventId: $eventId, inviteServer: $inviteServer, '
+      'inviteToken: $inviteToken)';
 }
 
 /// A resolved go_router destination.
@@ -250,6 +281,7 @@ class _DeepLinkTarget {
 /// - `matrix:roomid/<id>?action=join` → room ID
 /// - `matrix:r/<alias>/e/<event>` / `matrix:roomid/<id>/e/<event>` → event
 /// - `io.github.quantumheart.kohera://chat/<identifier>` → room or user
+/// - `io.github.quantumheart.kohera://invite?server=<hs>&token=<token>` → invite
 /// - `https://matrix.to/#/<identifier>[/<event>][?via=server]` → room or user
 DeepLinkIntent? parseDeepLinkUri(Uri uri) {
   final scheme = uri.scheme;
@@ -259,6 +291,19 @@ DeepLinkIntent? parseDeepLinkUri(Uri uri) {
   }
 
   if (scheme == 'io.github.quantumheart.kohera') {
+    // io.github.quantumheart.kohera://invite?server=<hs>&token=<token>
+    if (uri.host == 'invite') {
+      final server = uri.queryParameters['server'];
+      final token = uri.queryParameters['token'];
+      if (server == null || server.isEmpty || token == null || token.isEmpty) {
+        return null;
+      }
+      return DeepLinkIntent(
+        identifier: '',
+        inviteServer: server,
+        inviteToken: token,
+      );
+    }
     // io.github.quantumheart.kohera://chat/<identifier>
     if (uri.host != 'chat') return null;
     // pathSegments are already percent-decoded — don't decode twice.

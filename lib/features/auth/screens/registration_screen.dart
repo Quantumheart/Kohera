@@ -14,11 +14,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class RegistrationScreen extends StatefulWidget {
-  RegistrationScreen({super.key, String? initialHomeserver})
-      : initialHomeserver =
+  RegistrationScreen({
+    super.key,
+    String? initialHomeserver,
+    this.initialToken,
+  }) : initialHomeserver =
             initialHomeserver ?? AppConfig.instance.defaultHomeserver;
 
   final String initialHomeserver;
+
+  /// Invite (registration) token carried by an invite deep link. When set,
+  /// the screen shows a phishing guard banner naming the target server and
+  /// never auto-submits.
+  final String? initialToken;
 
   @override
   State<RegistrationScreen> createState() => _RegistrationScreenState();
@@ -46,6 +54,7 @@ class _RegistrationScreenState extends State<RegistrationScreen>
   void initState() {
     super.initState();
     _homeserverCtrl = TextEditingController(text: widget.initialHomeserver);
+    _tokenCtrl.text = widget.initialToken ?? '';
     _fadeCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 800),
@@ -58,6 +67,7 @@ class _RegistrationScreenState extends State<RegistrationScreen>
       authRepository: context.read<AuthRepository>(),
       clientManager: context.read<ClientManager>(),
       homeserver: _homeserverCtrl.text,
+      inviteToken: widget.initialToken,
     );
     _controller.addListener(_onControllerChanged);
     unawaited(_controller.checkServer());
@@ -65,6 +75,7 @@ class _RegistrationScreenState extends State<RegistrationScreen>
     _homeserverCtrl.addListener(_onHomeserverChanged);
     _confirmPasswordCtrl.addListener(_onConfirmPasswordChanged);
     _passwordCtrl.addListener(_onConfirmPasswordChanged);
+    _tokenCtrl.addListener(_controller.clearTokenError);
   }
 
   @override
@@ -74,6 +85,7 @@ class _RegistrationScreenState extends State<RegistrationScreen>
     _passwordCtrl.removeListener(_onConfirmPasswordChanged);
     _confirmPasswordCtrl.removeListener(_onConfirmPasswordChanged);
     _controller.removeListener(_onControllerChanged);
+    _tokenCtrl.removeListener(_controller.clearTokenError);
     _controller.dispose();
     _fadeCtrl.dispose();
     _homeserverCtrl.dispose();
@@ -160,6 +172,38 @@ class _RegistrationScreenState extends State<RegistrationScreen>
                   const AppLogoHeader(
                     subtitle: 'Create an account on the Matrix network',
                   ),
+
+                  // ── Invite phishing guard ──
+                  if (widget.initialToken != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Card(
+                        color: cs.secondaryContainer,
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.mail_outline,
+                                color: cs.onSecondaryContainer,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'You are creating an account on '
+                                  '${_controller.homeserver}. Make sure '
+                                  'you trust this server.',
+                                  style: TextStyle(
+                                    color: cs.onSecondaryContainer,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
 
                   // ── Homeserver ──
                   TextField(
