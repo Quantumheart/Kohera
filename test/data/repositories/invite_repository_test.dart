@@ -126,8 +126,9 @@ void main() {
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       expect(body['uses_allowed'], 1);
       final expiry = body['expiry_time'] as int;
-      final expected =
-          DateTime.now().add(const Duration(days: 7)).millisecondsSinceEpoch;
+      final expected = DateTime.now()
+          .add(const Duration(hours: 24))
+          .millisecondsSinceEpoch;
       expect((expiry - expected).abs(), lessThan(60000));
     });
   });

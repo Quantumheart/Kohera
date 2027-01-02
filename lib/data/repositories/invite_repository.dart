@@ -65,11 +65,11 @@ class InviteRepository {
         .toList();
   }
 
-  /// Creates a token. Defaults: one use, expires in 7 days. The server
+  /// Creates a token. Defaults: one use, expires in 24 hours. The server
   /// generates the token string.
   Future<KoheraRegistrationToken> createToken({
     int usesAllowed = 1,
-    Duration expiresIn = const Duration(days: 7),
+    Duration expiresIn = const Duration(hours: 24),
   }) async {
     final json = await _request(
       (h) => _http.post(
