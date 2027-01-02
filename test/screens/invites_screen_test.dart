@@ -129,7 +129,7 @@ void main() {
     when(repo.listTokens(valid: anyNamed('valid')))
         .thenAnswer((_) async => [token]);
     when(repo.homeserverUrl).thenReturn('https://matrix.example.org');
-    when(repo.createToken()).thenAnswer((_) async =>
+    when(repo.createToken(token: anyNamed('token'), length: anyNamed('length'), usesAllowed: anyNamed('usesAllowed'), expiryTime: anyNamed('expiryTime'))).thenAnswer((_) async =>
         const KoheraRegistrationToken(
           token: 'newtok',
           usesAllowed: 1,
@@ -140,8 +140,10 @@ void main() {
 
     await tester.tap(find.text('Generate invite'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
 
-    verify(repo.createToken());
+    verify(repo.createToken(token: anyNamed('token'), length: anyNamed('length'), usesAllowed: anyNamed('usesAllowed'), expiryTime: anyNamed('expiryTime')));
     expect(
       find.textContaining(
         'io.github.quantumheart.kohera://invite'
@@ -158,10 +160,12 @@ void main() {
       (tester) async {
     when(repo.listTokens(valid: anyNamed('valid')))
         .thenAnswer((_) async => [token]);
-    when(repo.createToken()).thenThrow(const InviteNetworkException());
+    when(repo.createToken(token: anyNamed('token'), length: anyNamed('length'), usesAllowed: anyNamed('usesAllowed'), expiryTime: anyNamed('expiryTime'))).thenThrow(const InviteNetworkException());
     await pumpScreen(tester);
 
     await tester.tap(find.text('Generate invite'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
     expect(find.text('Could not create invite'), findsOneWidget);
@@ -173,7 +177,7 @@ void main() {
     when(repo.listTokens(valid: anyNamed('valid')))
         .thenAnswer((_) async => [token]);
     when(repo.homeserverUrl).thenReturn('https://matrix.example.org');
-    when(repo.createToken()).thenAnswer((_) async =>
+    when(repo.createToken(token: anyNamed('token'), length: anyNamed('length'), usesAllowed: anyNamed('usesAllowed'), expiryTime: anyNamed('expiryTime'))).thenAnswer((_) async =>
         const KoheraRegistrationToken(
           token: 'newtok',
           usesAllowed: 1,
@@ -194,6 +198,8 @@ void main() {
 
     await tester.tap(find.text('Generate invite'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Copy link'));
     await tester.pumpAndSettle();
 
@@ -209,7 +215,7 @@ void main() {
     when(repo.listTokens(valid: anyNamed('valid')))
         .thenAnswer((_) async => [token]);
     when(repo.homeserverUrl).thenReturn('https://matrix.example.org');
-    when(repo.createToken()).thenAnswer((_) async =>
+    when(repo.createToken(token: anyNamed('token'), length: anyNamed('length'), usesAllowed: anyNamed('usesAllowed'), expiryTime: anyNamed('expiryTime'))).thenAnswer((_) async =>
         const KoheraRegistrationToken(
           token: 'newtok',
           usesAllowed: 1,
@@ -231,6 +237,8 @@ void main() {
 
     await tester.tap(find.text('Generate invite'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Share'));
     await tester.pumpAndSettle();
 
@@ -250,7 +258,7 @@ void main() {
     when(repo.listTokens(valid: anyNamed('valid')))
         .thenAnswer((_) async => [token]);
     when(repo.homeserverUrl).thenReturn('https://matrix.example.org');
-    when(repo.createToken()).thenAnswer((_) async =>
+    when(repo.createToken(token: anyNamed('token'), length: anyNamed('length'), usesAllowed: anyNamed('usesAllowed'), expiryTime: anyNamed('expiryTime'))).thenAnswer((_) async =>
         const KoheraRegistrationToken(
           token: 'newtok',
           usesAllowed: 1,
@@ -264,6 +272,8 @@ void main() {
 
     await tester.tap(find.text('Generate invite'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
 
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.byType(Dialog), findsNothing);
@@ -274,7 +284,7 @@ void main() {
     when(repo.listTokens(valid: anyNamed('valid')))
         .thenAnswer((_) async => [token]);
     when(repo.homeserverUrl).thenReturn('https://matrix.example.org');
-    when(repo.createToken()).thenAnswer((_) async =>
+    when(repo.createToken(token: anyNamed('token'), length: anyNamed('length'), usesAllowed: anyNamed('usesAllowed'), expiryTime: anyNamed('expiryTime'))).thenAnswer((_) async =>
         const KoheraRegistrationToken(
           token: 'newtok',
           usesAllowed: 1,
@@ -288,10 +298,140 @@ void main() {
 
     await tester.tap(find.text('Generate invite'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
 
     expect(find.byType(Dialog), findsOneWidget);
     expect(find.byType(BottomSheet), findsNothing);
     expect(find.textContaining('Token: newtok'), findsOneWidget);
+  });
+
+  testWidgets('generate form opens prefilled with a random token',
+      (tester) async {
+    when(repo.listTokens(valid: anyNamed('valid')))
+        .thenAnswer((_) async => [token]);
+    await pumpScreen(tester);
+
+    await tester.tap(find.text('Generate invite'));
+    await tester.pumpAndSettle();
+
+    final tokenField = tester.widget<TextFormField>(
+      find.widgetWithText(TextFormField, 'Token'),
+    );
+    expect(tokenField.controller!.text, hasLength(16));
+    final lengthField = tester.widget<TextFormField>(
+      find.widgetWithText(TextFormField, 'Length'),
+    );
+    expect(lengthField.controller!.text, '16');
+    final usesField = tester.widget<TextFormField>(
+      find.widgetWithText(TextFormField, 'Uses allowed'),
+    );
+    expect(usesField.controller!.text, '1');
+    expect(find.textContaining('Expiry time:'), findsOneWidget);
+  });
+
+  testWidgets('form forwards the entered parameters', (tester) async {
+    when(repo.listTokens(valid: anyNamed('valid')))
+        .thenAnswer((_) async => [token]);
+    when(repo.homeserverUrl).thenReturn('https://matrix.example.org');
+    when(repo.createToken(
+      token: anyNamed('token'),
+      length: anyNamed('length'),
+      usesAllowed: anyNamed('usesAllowed'),
+      expiryTime: anyNamed('expiryTime'),
+    )).thenAnswer((invocation) async => KoheraRegistrationToken(
+          token: invocation.namedArguments[#token] as String? ?? 'srv',
+          usesAllowed: invocation.namedArguments[#usesAllowed] as int,
+          pending: 0,
+          completed: 0,
+        ));
+    await pumpScreen(tester);
+
+    await tester.tap(find.text('Generate invite'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Token'),
+      'customtok',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Uses allowed'),
+      '5',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    final captured = verify(repo.createToken(
+      token: captureAnyNamed('token'),
+      length: anyNamed('length'),
+      usesAllowed: captureAnyNamed('usesAllowed'),
+      expiryTime: captureAnyNamed('expiryTime'),
+    )).captured;
+    expect(captured[0], 'customtok');
+    expect(captured[1], 5);
+    final expiry = captured[2] as DateTime;
+    final expected = DateTime.now().add(const Duration(hours: 24));
+    expect(expiry.difference(expected).abs(), lessThan(const Duration(minutes: 1)));
+    expect(find.textContaining('Token: customtok'), findsOneWidget);
+  });
+
+  testWidgets('blank token defers to the length field', (tester) async {
+    when(repo.listTokens(valid: anyNamed('valid')))
+        .thenAnswer((_) async => [token]);
+    when(repo.homeserverUrl).thenReturn('https://matrix.example.org');
+    when(repo.createToken(
+      token: anyNamed('token'),
+      length: anyNamed('length'),
+      usesAllowed: anyNamed('usesAllowed'),
+      expiryTime: anyNamed('expiryTime'),
+    )).thenAnswer((_) async => const KoheraRegistrationToken(
+          token: 'srvgen',
+          usesAllowed: 1,
+          pending: 0,
+          completed: 0,
+        ));
+    await pumpScreen(tester);
+
+    await tester.tap(find.text('Generate invite'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Token'), '');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Length'),
+      '24',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    final captured = verify(repo.createToken(
+      token: captureAnyNamed('token'),
+      length: captureAnyNamed('length'),
+      usesAllowed: anyNamed('usesAllowed'),
+      expiryTime: anyNamed('expiryTime'),
+    )).captured;
+    expect(captured[0], isNull);
+    expect(captured[1], 24);
+  });
+
+  testWidgets('invalid uses blocks saving', (tester) async {
+    when(repo.listTokens(valid: anyNamed('valid')))
+        .thenAnswer((_) async => [token]);
+    await pumpScreen(tester);
+
+    await tester.tap(find.text('Generate invite'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Uses allowed'),
+      '0',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter at least 1 use'), findsOneWidget);
+    verifyNever(repo.createToken(
+      token: anyNamed('token'),
+      length: anyNamed('length'),
+      usesAllowed: anyNamed('usesAllowed'),
+      expiryTime: anyNamed('expiryTime'),
+    ));
   });
 
   testWidgets('tapping a token copies it', (tester) async {

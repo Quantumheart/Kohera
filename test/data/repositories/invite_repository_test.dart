@@ -131,6 +131,54 @@ void main() {
           .millisecondsSinceEpoch;
       expect((expiry - expected).abs(), lessThan(60000));
     });
+
+    test('sends an explicit token without a length', () async {
+      final requests = <http.Request>[];
+      final repo = buildRepo(
+        responder(
+          {
+            '/_synapse/admin/v1/registration_tokens/new': (200, tokenJson),
+          },
+          requests: requests,
+        ),
+      );
+      addTearDown(repo.dispose);
+      final expiry = DateTime.utc(2030);
+
+      await repo.createToken(
+        token: 'customtok',
+        usesAllowed: 5,
+        expiryTime: expiry,
+      );
+
+      final body = jsonDecode(requests.single.body) as Map<String, dynamic>;
+      expect(body['token'], 'customtok');
+      expect(body.containsKey('length'), isFalse);
+      expect(body['uses_allowed'], 5);
+      expect(
+        body['expiry_time'],
+        expiry.toUtc().millisecondsSinceEpoch,
+      );
+    });
+
+    test('sends a length when no token is provided', () async {
+      final requests = <http.Request>[];
+      final repo = buildRepo(
+        responder(
+          {
+            '/_synapse/admin/v1/registration_tokens/new': (200, tokenJson),
+          },
+          requests: requests,
+        ),
+      );
+      addTearDown(repo.dispose);
+
+      await repo.createToken(length: 24);
+
+      final body = jsonDecode(requests.single.body) as Map<String, dynamic>;
+      expect(body['length'], 24);
+      expect(body.containsKey('token'), isFalse);
+    });
   });
 
   group('getToken', () {
