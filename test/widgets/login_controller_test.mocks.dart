@@ -6762,6 +6762,15 @@ class MockAuthService extends _i1.Mock implements _i14.AuthService {
           as _i6.Future<_i8.ServerAuthCapabilities>);
 
   @override
+  _i6.Future<bool?> validateRegistrationToken(String? token) =>
+      (super.noSuchMethod(
+            Invocation.method(#validateRegistrationToken, [token]),
+            returnValue: _i6.Future<bool?>.value(),
+            returnValueForMissingStub: _i6.Future<bool?>.value(),
+          )
+          as _i6.Future<bool?>);
+
+  @override
   bool isPermanentAuthFailure(Object? error) =>
       (super.noSuchMethod(
             Invocation.method(#isPermanentAuthFailure, [error]),

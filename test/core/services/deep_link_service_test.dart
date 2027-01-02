@@ -173,6 +173,48 @@ void main() {
       });
     }
 
+    group('invite links', () {
+      test('parses server and token', () {
+        final parsed = parseDeepLinkUri(Uri.parse(
+          'io.github.quantumheart.kohera://invite'
+          '?server=https%3A%2F%2Fmatrix.example.org&token=abc123',
+        ));
+        expect(parsed, isNotNull);
+        expect(parsed!.inviteServer, 'https://matrix.example.org');
+        expect(parsed.inviteToken, 'abc123');
+        expect(parsed.identifier, isEmpty);
+      });
+
+      test('missing token returns null', () {
+        expect(
+          parseDeepLinkUri(Uri.parse(
+            'io.github.quantumheart.kohera://invite'
+            '?server=https%3A%2F%2Fmatrix.example.org',
+          )),
+          isNull,
+        );
+      });
+
+      test('missing server returns null', () {
+        expect(
+          parseDeepLinkUri(Uri.parse(
+            'io.github.quantumheart.kohera://invite?token=abc123',
+          )),
+          isNull,
+        );
+      });
+
+      test('empty token returns null', () {
+        expect(
+          parseDeepLinkUri(Uri.parse(
+            'io.github.quantumheart.kohera://invite'
+            '?server=matrix.example.org&token=',
+          )),
+          isNull,
+        );
+      });
+    });
+
     test('returns null for an unrecognised scheme', () {
       expect(parseDeepLinkUri(Uri.parse('https://example.com/rooms/foo')),
           isNull);

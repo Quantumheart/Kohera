@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:kohera/core/models/server_auth_capabilities.dart';
+import 'package:kohera/core/routing/registration_prefill.dart';
 import 'package:kohera/core/routing/route_names.dart';
 import 'package:kohera/core/routing/widgets/add_account_shell.dart';
 import 'package:kohera/core/services/app_config.dart';
@@ -101,8 +102,13 @@ GoRouter buildRouter(
       GoRoute(
         path: RoutePaths.register,
         name: Routes.register,
-        builder: (context, state) =>
-            RegistrationScreen(initialHomeserver: _homeserverFrom(context, state)),
+        builder: (context, state) {
+          final prefill = _registrationPrefillFrom(context, state);
+          return RegistrationScreen(
+            initialHomeserver: prefill.homeserver,
+            initialToken: prefill.token,
+          );
+        },
       ),
 
       // ── Add-account login flow (outside the main app shell) ──
@@ -125,9 +131,13 @@ GoRouter buildRouter(
           GoRoute(
             path: RoutePaths.addAccountRegister,
             name: Routes.addAccountRegister,
-            builder: (context, state) => RegistrationScreen(
-              initialHomeserver: _homeserverFrom(context, state),
-            ),
+            builder: (context, state) {
+              final prefill = _registrationPrefillFrom(context, state);
+              return RegistrationScreen(
+                initialHomeserver: prefill.homeserver,
+                initialToken: prefill.token,
+              );
+            },
           ),
           GoRoute(
             path: RoutePaths.addAccountServer,
@@ -338,6 +348,18 @@ GoRouter buildRouter(
 
 /// Reads the homeserver for a registration route from the navigation extra,
 /// falling back to the user's preferred default and then the app default.
+/// Reads the registration prefill from the navigation extra: an invite
+/// deep link passes a [RegistrationPrefill]; legacy callers pass the
+/// homeserver as a plain [String] or nothing at all.
+RegistrationPrefill _registrationPrefillFrom(
+  BuildContext context,
+  GoRouterState state,
+) {
+  final extra = state.extra;
+  if (extra is RegistrationPrefill) return extra;
+  return RegistrationPrefill(homeserver: _homeserverFrom(context, state));
+}
+
 String _homeserverFrom(BuildContext context, GoRouterState state) =>
     state.extra as String? ??
     context.read<PreferencesService>().defaultHomeserver ??

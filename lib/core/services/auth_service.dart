@@ -563,7 +563,6 @@ class AuthService extends ChangeNotifier {
       } catch (_) {}
 
       final resolvedHomeserver = _matrixClientService.client.homeserver;
-
       return ServerAuthCapabilities(
         supportsPassword: supportsPassword,
         supportsSso: supportsSso,
@@ -576,6 +575,20 @@ class AuthService extends ChangeNotifier {
       _matrixClientService.client.homeserver = previousHomeserver;
       lock.complete();
       _capabilitiesLock = null;
+    }
+  }
+
+  /// Pre-validates a registration (invite) token against the client's
+  /// current homeserver. Returns `null` when the server does not support
+  /// the validity endpoint (older servers answer `M_UNRECOGNIZED`/404) —
+  /// callers must then skip pre-validation and proceed normally.
+  Future<bool?> validateRegistrationToken(String token) async {
+    try {
+      return await _matrixClientService.client
+          .registrationTokenValidity(token);
+    } on MatrixException catch (e) {
+      if (e.errcode == 'M_UNRECOGNIZED') return null;
+      rethrow;
     }
   }
 

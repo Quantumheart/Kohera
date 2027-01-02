@@ -38,6 +38,11 @@ class AuthRepository extends ChangeNotifier {
   Future<ServerAuthCapabilities> getServerAuthCapabilities(String homeserver) =>
       _auth.getServerAuthCapabilities(homeserver, isLoggedIn: _auth.isLoggedIn);
 
+  /// Pre-validates a registration (invite) token. `null` means the server
+  /// does not support the validity endpoint — skip pre-validation.
+  Future<bool?> validateRegistrationToken(String token) =>
+      _auth.validateRegistrationToken(token);
+
   Future<bool> login({
     required String homeserver,
     required String username,
