@@ -54,20 +54,26 @@ class MockInviteRepository extends _i1.Mock implements _i3.InviteRepository {
 
   @override
   _i4.Future<_i2.KoheraRegistrationToken> createToken({
+    String? token,
+    int? length = 16,
     int? usesAllowed = 1,
-    Duration? expiresIn = const Duration(hours: 24),
+    DateTime? expiryTime,
   }) =>
       (super.noSuchMethod(
             Invocation.method(#createToken, [], {
+              #token: token,
+              #length: length,
               #usesAllowed: usesAllowed,
-              #expiresIn: expiresIn,
+              #expiryTime: expiryTime,
             }),
             returnValue: _i4.Future<_i2.KoheraRegistrationToken>.value(
               _FakeKoheraRegistrationToken_0(
                 this,
                 Invocation.method(#createToken, [], {
+                  #token: token,
+                  #length: length,
                   #usesAllowed: usesAllowed,
-                  #expiresIn: expiresIn,
+                  #expiryTime: expiryTime,
                 }),
               ),
             ),
@@ -76,8 +82,10 @@ class MockInviteRepository extends _i1.Mock implements _i3.InviteRepository {
                   _FakeKoheraRegistrationToken_0(
                     this,
                     Invocation.method(#createToken, [], {
+                      #token: token,
+                      #length: length,
                       #usesAllowed: usesAllowed,
-                      #expiresIn: expiresIn,
+                      #expiryTime: expiryTime,
                     }),
                   ),
                 ),

@@ -65,22 +65,26 @@ class InviteRepository {
         .toList();
   }
 
-  /// Creates a token. Defaults: one use, expires in 24 hours. The server
-  /// generates the token string.
+  /// Creates a token. When [token] is provided the server stores it
+  /// as-is and [length] is ignored; otherwise the server generates a
+  /// random string of [length] characters. Defaults: one use, expires 24
+  /// hours after creation when [expiryTime] is null.
   Future<KoheraRegistrationToken> createToken({
+    String? token,
+    int length = 16,
     int usesAllowed = 1,
-    Duration expiresIn = const Duration(hours: 24),
+    DateTime? expiryTime,
   }) async {
+    final expiry =
+        expiryTime ?? DateTime.now().add(const Duration(hours: 24));
     final json = await _request(
       (h) => _http.post(
         _url('$_basePath/new'),
         headers: h,
         body: jsonEncode({
+          if (token != null) 'token': token else 'length': length,
           'uses_allowed': usesAllowed,
-          'expiry_time': DateTime.now()
-              .add(expiresIn)
-              .toUtc()
-              .millisecondsSinceEpoch,
+          'expiry_time': expiry.toUtc().millisecondsSinceEpoch,
         }),
       ),
     );

@@ -62,20 +62,32 @@ class InvitesController extends ChangeNotifier {
     _notify();
   }
 
-  /// Creates a token with the repository defaults (one use, 7-day expiry)
-  /// and refreshes the list. Returns the new token, or null on failure;
-  /// the existing list stays untouched on failure.
-  Future<KoheraRegistrationToken?> generate() async {
-    final KoheraRegistrationToken token;
+  /// Creates a token and refreshes the list. When [token] is provided the
+  /// server stores it as-is; otherwise the server generates a string of
+  /// [length] characters. Defaults: one use, 24-hour expiry. Returns the
+  /// new token, or null on failure; the existing list stays untouched on
+  /// failure.
+  Future<KoheraRegistrationToken?> generate({
+    String? token,
+    int length = 16,
+    int usesAllowed = 1,
+    DateTime? expiryTime,
+  }) async {
+    final KoheraRegistrationToken created;
     try {
-      token = await _inviteRepository.createToken();
+      created = await _inviteRepository.createToken(
+        token: token,
+        length: length,
+        usesAllowed: usesAllowed,
+        expiryTime: expiryTime,
+      );
     } catch (e) {
       debugPrint('[Kohera] Invite generation failed: $e');
       return null;
     }
     if (_isDisposed) return null;
     await _load(showLoading: false);
-    return _isDisposed ? null : token;
+    return _isDisposed ? null : created;
   }
 
   /// Revokes [token] and refreshes the list on success.

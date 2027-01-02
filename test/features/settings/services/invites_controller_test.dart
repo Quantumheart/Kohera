@@ -117,7 +117,7 @@ void main() {
     var tokens = [tokenA];
     when(repo.listTokens(valid: anyNamed('valid')))
         .thenAnswer((_) async => tokens);
-    when(repo.createToken()).thenAnswer((_) async {
+    when(repo.createToken(token: anyNamed('token'), length: anyNamed('length'), usesAllowed: anyNamed('usesAllowed'), expiryTime: anyNamed('expiryTime'))).thenAnswer((_) async {
       tokens = [tokenA, tokenB];
       return tokenB;
     });
@@ -127,16 +127,44 @@ void main() {
 
     final created = await controller.generate();
 
-    verify(repo.createToken());
+    verify(repo.createToken(token: anyNamed('token'), length: anyNamed('length'), usesAllowed: anyNamed('usesAllowed'), expiryTime: anyNamed('expiryTime')));
     expect(created, tokenB);
     expect(controller.state, InvitesState.ready);
     expect(controller.tokens, [tokenA, tokenB]);
   });
 
+  test('generate forwards parameters to the repository', () async {
+    when(repo.listTokens(valid: anyNamed('valid')))
+        .thenAnswer((_) async => []);
+    when(repo.createToken(
+      token: anyNamed('token'),
+      length: anyNamed('length'),
+      usesAllowed: anyNamed('usesAllowed'),
+      expiryTime: anyNamed('expiryTime'),
+    )).thenAnswer((_) async => tokenB);
+
+    final controller = await settledController();
+    addTearDown(controller.dispose);
+    final expiry = DateTime.now().add(const Duration(hours: 2));
+
+    await controller.generate(
+      token: 'custom',
+      usesAllowed: 3,
+      expiryTime: expiry,
+    );
+
+    verify(repo.createToken(
+      token: 'custom',
+      length: anyNamed('length'),
+      usesAllowed: 3,
+      expiryTime: expiry,
+    ));
+  });
+
   test('generate failure returns null and keeps the list', () async {
     when(repo.listTokens(valid: anyNamed('valid')))
         .thenAnswer((_) async => [tokenA]);
-    when(repo.createToken()).thenThrow(const InviteNetworkException());
+    when(repo.createToken(token: anyNamed('token'), length: anyNamed('length'), usesAllowed: anyNamed('usesAllowed'), expiryTime: anyNamed('expiryTime'))).thenThrow(const InviteNetworkException());
 
     final controller = await settledController();
     addTearDown(controller.dispose);
